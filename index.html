@@ -4237,7 +4237,7 @@ const _saveClient90=saveClient;saveClient=async function(btn,silent){const A=S.d
   try{if(key&&A){const pr=prospectsOf(key).find(pp=>typesOf(pp).includes("stages"));await stSync(pr?"p:"+pr._id:"c:"+key,d.nom,"",d.tel,A,pr?pr.dateEvent:"")}}catch(_){}return key};
 
 /* ===== v91 : repère de version visible (bas du menu) ===== */
-const PEGASE_VERSION="30 nov. · bilan brunch v3 · caisse";
+const PEGASE_VERSION="30 nov. · récupérer l'ancienne fiche";
 const _renderTabs91=renderTabs;renderTabs=function(){_renderTabs91.apply(this,arguments);const t=$("#tabs");if(t&&!t.querySelector(".pg-ver")){t.insertAdjacentHTML("beforeend",'<div class="pg-ver">Version : '+PEGASE_VERSION+'</div>')}};
 
 /* ===== v92 : livre de comptes — recettes et dépenses du mois, comme un livre de comptable ===== */
@@ -4669,7 +4669,7 @@ const _lvLines101=lvLines;lvLines=function(m){const r=_lvLines101(m);try{agendaL
 function brEcartHtml(D,r,i,dis){try{const c=brCtx(D);const x=c.rows.find(z=>z.idx===i);if(!x||x.paid===null||!x.ec)return "";
   if(x.ec>0)return '<label class="br-ec'+(r.rendu?" ok":"")+'"><input type="checkbox" data-br="'+i+'.rendu"'+(r.rendu?" checked":"")+dis+'> '+(r.rendu?"rendu ":"à rendre ")+fmtM(x.ec)+'</label>';
   return '<span class="br-ec">reste '+fmtM(-x.ec)+'</span>'}catch(_){return ""}}
-const _brMig102=brMig;brMig=function(rc){if(rc&&rc.rec)rc.rec=rc.rec.filter(x=>!(/^consommation alcool$/i.test(String(x.t||"").trim())&&(x.lines||[]).every(l=>/^Consommation \d+$/.test(String(l.lib||"").trim()))));return _brMig102(rc)};
+const _brMig102=brMig;brMig=function(rc){if(rc&&rc.rec&&!rc._v102){rc._v102=true;rc.rec=rc.rec.filter(x=>!(/^consommation alcool$/i.test(String(x.t||"").trim())&&(x.lines||[]).every(l=>/^Consommation \d+$/.test(String(l.lib||"").trim()))))}return _brMig102(rc)};
 
 /* ===== v103 : brunch — liste et fichier clients repliables ; 3 fiches côte à côte (bilan · clients · ticket d'achats) ===== */
 function brFoldGet(k){if(S["brFold_"+k]===undefined){try{S["brFold_"+k]=localStorage.getItem("pg_brfold_"+k)!=="0"}catch(_){S["brFold_"+k]=true}}return S["brFold_"+k]}
@@ -4792,6 +4792,18 @@ function rcDocHtml(D,mode){const ed=mode==="edit"&&canAgenda();const rc=brRecap(
     '<div class="sign"><span>Établi par</span><span>Vérifié par</span><span>Date</span></div></div>'}
 (function(){const st=document.createElement("style");st.textContent='.bdoc tr.band td{background:#b8424c;color:#fff;font-weight:700;letter-spacing:.1em;text-transform:uppercase;font-size:12px;padding:7px 8px;border:0;text-align:left}.bdoc tr.band.r td{background:#2c7a4a}.bdoc tr.gap td{border:0;height:12px}.bdoc table.tot3{margin-top:10px;width:auto;margin-left:auto;min-width:300px}.bdoc table.tot3 td{font-weight:700;font-size:14px;padding:4px 8px}.bdoc table.tot3 td:first-child{width:auto}.bdoc input.caisse{width:110px;font-weight:700;background:#fffbea;border-color:#e6d39a}.bdoc input.dfait{width:auto;font-size:11.5px;padding:0 2px}.br-sum .okp,.okp{color:#1f7a45;font-weight:700}@media print{.bdoc td{padding-top:3px;padding-bottom:3px}.bdoc .kpi{margin:10px 0 12px}.bdoc .sign{margin-top:18px}.bdoc tr.gap td{height:6px}.bdoc .res{margin-top:10px}}';document.head.appendChild(st);RC2_EXTRA=st.textContent})();
 var RC2_EXTRA;
+
+/* ===== v105 : retrouver les lignes de l'ancienne fiche qui ne s'affichent plus (tant que la fiche enregistrée les contient) ===== */
+function brLost(D){try{const ev=S.agenda[D.id];if(!ev||!ev.recap)return [];const raw=ev.recap;const cur=brRecap(D);const key=l=>[normTxt(l.lib||""),num(l.qte),num(l.pu),num(l.nego)].join("|");
+  const have=new Set();["dep","rec"].forEach(k=>(cur[k]||[]).forEach(x=>(x.lines||[]).forEach(l=>have.add(key(l)))));(cur.achats||[]).forEach(l=>have.add(key({lib:l.lib,qte:l.qte,pu:l.pu})));
+  const out=[];["rec","dep"].forEach(k=>(raw[k]||[]).forEach(x=>{const L=(x.lines||[]).filter(l=>{if(l.auto||l.kind==="qty")return false;const val=String(l.nego??"").trim()!==""?num(l.nego):(String(l.qte??"").trim()!==""?num(l.qte):0)*num(l.pu)+(l.kind==="mt"?num(l.pu):0);return val>0&&!have.has(key(l))});if(L.length)out.push({k,t:x.t||"",lines:L})}));return out}catch(_){return []}}
+function brLostHtml(D){const L=brLost(D);if(!L.length)return "";
+  return '<div class="lost noprint"><b>📦 Lignes de votre ancienne fiche qui ne s\'affichent plus</b><p class="m">Elles sont toujours enregistrées. Touchez « Remettre » pour les reprendre dans le bilan, puis 💾 Enregistrer.</p>'+L.map((x,i)=>{const tot=x.lines.reduce((a,l)=>a+(String(l.nego??"").trim()!==""?num(l.nego):(String(l.qte??"").trim()!==""?num(l.qte):1)*num(l.pu)),0);
+    return '<div class="lost-s"><div class="row" style="gap:8px"><b>'+esc(x.t||"Sans titre")+'</b><span class="m">('+(x.k==="rec"?"recettes":"dépenses")+')</span><span class="spacer"></span><b>'+fmtM(tot)+' DH</b><button type="button" class="btn small primary" data-brlost="'+i+'">↩︎ Remettre</button></div><div class="m">'+x.lines.map(l=>esc(l.lib||"—")+' : '+(String(l.qte??"").trim()!==""?num(l.qte)+" × ":"")+fmtM(num(l.pu)||num(l.nego))+' DH').join(" · ")+'</div></div>'}).join("")+'</div>'}
+const _rcDocHtml105=rcDocHtml;rcDocHtml=function(D,mode){let h=_rcDocHtml105(D,mode);if(mode!=="edit"||!canAgenda())return h;const b=brLostHtml(D);if(!b)return h;const i=h.indexOf('<div class="kpi">');return i>=0?h.slice(0,i)+b+h.slice(i):b+h};
+document.addEventListener("click",e=>{const b=e.target.closest("[data-brlost]");if(!b||!S.brD)return;const x=brLost(S.brD)[Number(b.dataset.brlost)];if(!x)return;const rc=brRecap(S.brD);
+  rc[x.k]=rc[x.k]||[];rc[x.k].push({t:x.t||"Repris",lines:x.lines.map(l=>({lib:l.lib||"",qte:String(l.qte??"").trim()!==""?l.qte:1,pu:l.pu??"",nego:l.nego??""}))});brDirty();render();toast("Lignes remises : pensez à Enregistrer")});
+(function(){const st=document.createElement("style");st.textContent='.bdoc .lost{margin:14px 0 4px;padding:12px 14px;border:1.5px solid #e6c76a;background:#fff8e1;border-radius:6px}.bdoc .lost p{margin:2px 0 8px}.bdoc .lost-s{padding:6px 0;border-top:1px dashed #e6c76a}';document.head.appendChild(st)})();
 
 /* ===== v55 : devis au même modèle, sans mentions entre crochets ===== */
 async function factCreate(kind,a){const id=newId(kind==="devis"?"dev":"fac");const f=factNew(a,kind);if(!(await write("factures/"+id,f)))return;S.factures=S.factures||{};S.factures[id]=f;
