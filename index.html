@@ -4237,7 +4237,7 @@ const _saveClient90=saveClient;saveClient=async function(btn,silent){const A=S.d
   try{if(key&&A){const pr=prospectsOf(key).find(pp=>typesOf(pp).includes("stages"));await stSync(pr?"p:"+pr._id:"c:"+key,d.nom,"",d.tel,A,pr?pr.dateEvent:"")}}catch(_){}return key};
 
 /* ===== v91 : repère de version visible (bas du menu) ===== */
-const PEGASE_VERSION="30 nov. · récupérer l'ancienne fiche";
+const PEGASE_VERSION="30 nov. · consommations du 29 remises";
 const _renderTabs91=renderTabs;renderTabs=function(){_renderTabs91.apply(this,arguments);const t=$("#tabs");if(t&&!t.querySelector(".pg-ver")){t.insertAdjacentHTML("beforeend",'<div class="pg-ver">Version : '+PEGASE_VERSION+'</div>')}};
 
 /* ===== v92 : livre de comptes — recettes et dépenses du mois, comme un livre de comptable ===== */
@@ -4804,6 +4804,18 @@ const _rcDocHtml105=rcDocHtml;rcDocHtml=function(D,mode){let h=_rcDocHtml105(D,m
 document.addEventListener("click",e=>{const b=e.target.closest("[data-brlost]");if(!b||!S.brD)return;const x=brLost(S.brD)[Number(b.dataset.brlost)];if(!x)return;const rc=brRecap(S.brD);
   rc[x.k]=rc[x.k]||[];rc[x.k].push({t:x.t||"Repris",lines:x.lines.map(l=>({lib:l.lib||"",qte:String(l.qte??"").trim()!==""?l.qte:1,pu:l.pu??"",nego:l.nego??""}))});brDirty();render();toast("Lignes remises : pensez à Enregistrer")});
 (function(){const st=document.createElement("style");st.textContent='.bdoc .lost{margin:14px 0 4px;padding:12px 14px;border:1.5px solid #e6c76a;background:#fff8e1;border-radius:6px}.bdoc .lost p{margin:2px 0 8px}.bdoc .lost-s{padding:6px 0;border-top:1px dashed #e6c76a}';document.head.appendChild(st)})();
+
+/* ===== v106 : remettre les consommations (alcool) du brunch du 29 novembre dans « Consommation clients » (une seule fois) ===== */
+async function dataPatch106(){if(S._p106||!S.loaded||!canAgenda())return;S._p106=true;const ds="2026-11-29";
+  const id=S.agenda["brunch-"+ds]?"brunch-"+ds:((brEvents().find(a=>a.date===ds)||{})._id||"");const cur=id&&S.agenda[id]?{...S.agenda[id]}:null;if(!cur||cur.p106)return;
+  if(S.brD&&S.brD.ds===ds&&S.brD.dirty){S._p106=false;setTimeout(dataPatch106,20000);return}
+  const D={id,ds,resas:cur.resas||[],recap:cur.recap?JSON.parse(JSON.stringify(cur.recap)):undefined};const rc=brRecap(D);
+  let sec=(rc.rec||[]).find(x=>/consommation/i.test(x.t||""));if(!sec){sec={t:"Consommation clients",lines:[]};rc.rec.push(sec)}
+  const vals=[150,300,175,200,50,400,100,75];const has=v=>(sec.lines||[]).some(l=>/^Consommation n°/.test(l.lib||"")&&num(l.pu)===v);
+  if(!vals.every(has)){const tl=(sec.lines||[]).find(l=>l.kind==="mt");if(tl&&num(tl.pu)===1450)tl.pu="";const at=Math.max(0,(sec.lines||[]).findIndex(l=>l.kind==="qty"));const add=vals.map((v,i)=>L_("Consommation n°"+(i+1)+" (alcool)",{qte:1,pu:v}));sec.lines.splice(at>0?at:sec.lines.length,0,...add)}
+  const ev={...cur,recap:rc,p106:true,updatedAt:new Date().toISOString()};
+  if(await write("agenda/"+id,ev)){S.agenda[id]=ev;if(S.brD&&S.brD.ds===ds&&!S.brD.dirty)S.brD=null;toast("Brunch du 29 nov. : consommations remises (1 450 DH)");if(!S.dirty)render()}}
+const _onData106=onData;onData=function(){if(S.loaded&&!S._p106)setTimeout(dataPatch106,2600);return _onData106.apply(this,arguments)};
 
 /* ===== v55 : devis au même modèle, sans mentions entre crochets ===== */
 async function factCreate(kind,a){const id=newId(kind==="devis"?"dev":"fac");const f=factNew(a,kind);if(!(await write("factures/"+id,f)))return;S.factures=S.factures||{};S.factures[id]=f;
