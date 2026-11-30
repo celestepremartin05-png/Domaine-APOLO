@@ -4235,7 +4235,7 @@ const _saveClient90=saveClient;saveClient=async function(btn,silent){const A=S.d
   try{if(key&&A){const pr=prospectsOf(key).find(pp=>typesOf(pp).includes("stages"));await stSync(pr?"p:"+pr._id:"c:"+key,d.nom,"",d.tel,A,pr?pr.dateEvent:"")}}catch(_){}return key};
 
 /* ===== v91 : repère de version visible (bas du menu) ===== */
-const PEGASE_VERSION="30 nov. · brunch : clients + bouteilles";
+const PEGASE_VERSION="30 nov. · conso alcool du 29";
 const _renderTabs91=renderTabs;renderTabs=function(){_renderTabs91.apply(this,arguments);const t=$("#tabs");if(t&&!t.querySelector(".pg-ver")){t.insertAdjacentHTML("beforeend",'<div class="pg-ver">Version : '+PEGASE_VERSION+'</div>')}};
 
 /* ===== v92 : livre de comptes — recettes et dépenses du mois, comme un livre de comptable ===== */
@@ -4545,6 +4545,18 @@ function rcClientsHtml(D,c,ed){if(!c.rows.length)return "";let tP=0,tR=0,tD=0;
 function rcStockHtml(rc){const L=[];(rc.dep||[]).filter(x=>x.type==="stock").forEach(x=>(x.lines||[]).forEach(l=>{const a=num(l.qte);if(a)L.push({lib:l.lib||"Bouteilles",a,r:num(l.reste),c:Math.max(0,a-num(l.reste))})}));if(!L.length)return "";
   const ta=L.reduce((s2,x)=>s2+x.a,0),tr=L.reduce((s2,x)=>s2+x.r,0),tc=L.reduce((s2,x)=>s2+x.c,0);
   return '<h3 class="rd-h3">🍾 Bouteilles consommées</h3><div class="rd-wrap"><table class="rd-st"><thead><tr><th>Boisson</th><th>Achetées</th><th>Restantes</th><th>Consommées</th></tr></thead><tbody>'+L.map(x=>'<tr><td>'+esc(x.lib)+'</td><td>'+x.a+'</td><td>'+x.r+'</td><td><b>'+x.c+'</b></td></tr>').join("")+'</tbody><tfoot><tr class="tot"><td>Total</td><td>'+ta+'</td><td>'+tr+'</td><td>'+tc+'</td></tr></tfoot></table></div>'}
+
+/* ===== v100 : consommation alcool du brunch du 29 novembre (ajoutée une seule fois) ===== */
+const BR29_ALCOOL=[150,300,175,200,50,400,100,75];
+async function dataPatch100(){if(S._p100||!S.loaded||!canAgenda())return;S._p100=true;const ds="2026-11-29";
+  const id=S.agenda["brunch-"+ds]?"brunch-"+ds:((brEvents().find(a=>a.date===ds)||{})._id||"brunch-"+ds);const cur=S.agenda[id]?{...S.agenda[id]}:null;if(cur&&cur.p100)return;
+  const base=cur||{...blankEvent(ds,"brunch"),date:ds,kind:"brunch",offre:"brunch",debut:BRUNCH.h1,fin:BRUNCH.h2,resas:[]};
+  const D={id,ds,resas:base.resas||[],recap:base.recap?JSON.parse(JSON.stringify(base.recap)):undefined};const rc=brRecap(D);
+  if((rc.rec||[]).some(x=>/consommation alcool/i.test(x.t||""))){return}
+  rc.rec=rc.rec||[];rc.rec.push({t:"Consommation alcool",lines:BR29_ALCOOL.map((v,i)=>L_("Consommation "+(i+1),{qte:1,pu:v}))});
+  const ev={...base,recap:rc,p100:true,updatedAt:new Date().toISOString()};
+  if(await write("agenda/"+id,ev)){S.agenda[id]=ev;if(S.brD&&S.brD.ds===ds&&!S.brD.dirty)S.brD=null;toast("Brunch du 29 nov. : consommation alcool ajoutée (1 450 DH)");if(!S.dirty)render()}}
+const _onData100=onData;onData=function(){if(S.loaded&&!S._p100)setTimeout(dataPatch100,2200);return _onData100.apply(this,arguments)};
 
 /* ===== v55 : devis au même modèle, sans mentions entre crochets ===== */
 async function factCreate(kind,a){const id=newId(kind==="devis"?"dev":"fac");const f=factNew(a,kind);if(!(await write("factures/"+id,f)))return;S.factures=S.factures||{};S.factures[id]=f;
