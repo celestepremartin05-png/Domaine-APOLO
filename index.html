@@ -4237,7 +4237,7 @@ const _saveClient90=saveClient;saveClient=async function(btn,silent){const A=S.d
   try{if(key&&A){const pr=prospectsOf(key).find(pp=>typesOf(pp).includes("stages"));await stSync(pr?"p:"+pr._id:"c:"+key,d.nom,"",d.tel,A,pr?pr.dateEvent:"")}}catch(_){}return key};
 
 /* ===== v91 : repère de version visible (bas du menu) ===== */
-const PEGASE_VERSION="30 nov. · versions de la fiche";
+const PEGASE_VERSION="30 nov. · déplacer les lignes";
 const _renderTabs91=renderTabs;renderTabs=function(){_renderTabs91.apply(this,arguments);const t=$("#tabs");if(t&&!t.querySelector(".pg-ver")){t.insertAdjacentHTML("beforeend",'<div class="pg-ver">Version : '+PEGASE_VERSION+'</div>')}};
 
 /* ===== v92 : livre de comptes — recettes et dépenses du mois, comme un livre de comptable ===== */
@@ -4772,13 +4772,13 @@ function rcDocHtml(D,mode){const ed=mode==="edit"&&canAgenda();const rc=brRecap(
   const NB=(path,v,auto)=>ed?F(path,v,{n:1,ph:auto===undefined||auto===""?"":String(auto)}):(String(v??"").trim()!==""?fmtM(num(v)):auto!==undefined&&auto!==""?String(auto):"");
   const X=a=>ed?'<button type="button" class="x noprint" '+a+' title="Retirer">✕</button>':"";const E='<td></td>';
   const part=(kind)=>{const T=kind==="dep"?m.dep:m.rec;let h='<tr class="band'+(kind==="rec"?" r":"")+'"><td colspan="'+NC+'">'+(kind==="dep"?"Dépenses":"Recettes")+'</td></tr>';
-    (rc[kind]||[]).forEach((sec,i)=>{h+='<tr class="g"><td>'+F(kind+"."+i+".t",sec.t,{c:"tt",ph:"Rubrique"})+'</td>'+E.repeat(NC-2)+'<td>'+fmtM(brSecTot(sec,c))+X('data-brrsecdel="'+kind+'.'+i+'"')+'</td></tr>';
+    (rc[kind]||[]).forEach((sec,i)=>{h+='<tr class="g"><td>'+F(kind+"."+i+".t",sec.t,{c:"tt",ph:"Rubrique"})+'</td>'+E.repeat(NC-2)+'<td>'+fmtM(brSecTot(sec,c))+brMv(ed,kind+'.'+i)+X('data-brrsecdel="'+kind+'.'+i+'"')+'</td></tr>';
       (sec.lines||[]).forEach((l,j)=>{const P=kind+"."+i+".lines."+j+".";const neg=String(l.nego??"").trim()!=="";
         if(l.auto==="resa"){const auto=c.resaTot;h+='<tr class="l"><td>'+F(P+"lib",l.lib,{ph:"Caisse"})+(ed?'<div class="m noprint">Écrivez le montant de la caisse. Vide = calculé avec les réservations ('+fmtM(auto)+' DH).</div>':"")+'</td><td></td><td></td>'+(showNeg?E:"")+'<td><b>'+(ed?'<input id="brr_'+(P+"nego").replace(/\./g,"_")+'" data-brr="'+P+'nego" type="number" min="0" inputmode="decimal" class="n caisse" value="'+esc(l.nego??"")+'" placeholder="'+fmtM(auto)+'">':fmtM(brLTot(l,c)))+'</b></td></tr>'+brCaisseRow(D,c,ed,NC);return}
-        if(l.kind==="qty"){if(!ed&&!num(l.qte)&&!String(l.detail||"").trim())return;h+='<tr class="l q"><td>'+F(P+"lib",l.lib,{ph:"Ex. Bouteilles de vin"})+(ed?'<input class="dt" data-brr="'+P+'detail" id="brr_'+(P+"detail").replace(/\./g,"_")+'" value="'+esc(l.detail||"")+'" placeholder="Lesquelles ? (ex. 4 rosé, 3 rouge)">':(l.detail?'<div class="m">'+esc(l.detail)+'</div>':""))+'</td><td><b>'+(ed?F(P+"qte",l.qte,{n:1,ph:"0"}):(num(l.qte)||0))+'</b></td><td class="m">quantité</td>'+(showNeg?E:"")+'<td>'+X('data-brrdel="'+P.slice(0,-1)+'"')+'</td></tr>';return}
-        if(l.kind==="mt"){h+='<tr class="l"><td>'+F(P+"lib",l.lib,{ph:"Total"})+'</td><td></td><td></td>'+(showNeg?'<td>'+NB(P+"nego",l.nego)+'</td>':"")+'<td><b>'+(ed?F(P+"pu",l.pu,{n:1,ph:"montant"}):fmtM(brLTot(l,c)))+'</b>'+X('data-brrdel="'+P.slice(0,-1)+'"')+'</td></tr>';return}
+        if(l.kind==="qty"){if(!ed&&!num(l.qte)&&!String(l.detail||"").trim())return;h+='<tr class="l q"><td>'+F(P+"lib",l.lib,{ph:"Ex. Bouteilles de vin"})+(ed?'<input class="dt" data-brr="'+P+'detail" id="brr_'+(P+"detail").replace(/\./g,"_")+'" value="'+esc(l.detail||"")+'" placeholder="Lesquelles ? (ex. 4 rosé, 3 rouge)">':(l.detail?'<div class="m">'+esc(l.detail)+'</div>':""))+'</td><td><b>'+(ed?F(P+"qte",l.qte,{n:1,ph:"0"}):(num(l.qte)||0))+'</b></td><td class="m">quantité</td>'+(showNeg?E:"")+'<td>'+brMv(ed,P.slice(0,-1))+X('data-brrdel="'+P.slice(0,-1)+'"')+'</td></tr>';return}
+        if(l.kind==="mt"){h+='<tr class="l"><td>'+F(P+"lib",l.lib,{ph:"Total"})+'</td><td></td><td></td>'+(showNeg?'<td>'+NB(P+"nego",l.nego)+'</td>':"")+'<td><b>'+(ed?F(P+"pu",l.pu,{n:1,ph:"montant"}):fmtM(brLTot(l,c)))+'</b>'+brMv(ed,P.slice(0,-1))+X('data-brrdel="'+P.slice(0,-1)+'"')+'</td></tr>';return}
         if(!ed&&!String(l.lib||"").trim()&&!brLTot(l,c))return;const autoQ=l.auto?c.pers:(String(l.pu??"").trim()!==""?1:"");
-        h+='<tr class="l"><td>'+F(P+"lib",l.lib,{ph:/personnel/i.test(sec.t||"")?"Prénom":"Désignation"})+'</td><td>'+NB(P+"qte",l.qte,autoQ)+'</td><td>'+NB(P+"pu",l.pu)+'</td>'+(showNeg?'<td>'+NB(P+"nego",l.nego)+'</td>':"")+'<td>'+(neg?'<b class="ok">'+fmtM(brLTot(l,c))+'</b>'+(num(l.pu)?'<span class="was">'+fmtM(brQte(l,c)*num(l.pu))+'</span>':""):fmtM(brLTot(l,c)))+X('data-brrdel="'+P.slice(0,-1)+'"')+'</td></tr>'});
+        h+='<tr class="l"><td>'+F(P+"lib",l.lib,{ph:/personnel/i.test(sec.t||"")?"Prénom":"Désignation"})+'</td><td>'+NB(P+"qte",l.qte,autoQ)+'</td><td>'+NB(P+"pu",l.pu)+'</td>'+(showNeg?'<td>'+NB(P+"nego",l.nego)+'</td>':"")+'<td>'+(neg?'<b class="ok">'+fmtM(brLTot(l,c))+'</b>'+(num(l.pu)?'<span class="was">'+fmtM(brQte(l,c)*num(l.pu))+'</span>':""):fmtM(brLTot(l,c)))+brMv(ed,P.slice(0,-1))+X('data-brrdel="'+P.slice(0,-1)+'"')+'</td></tr>'});
       if(ed)h+='<tr class="noprint"><td colspan="'+NC+'"><button type="button" class="add" data-brradd="'+kind+'.'+i+'">+ ligne</button>'+(/consommation/i.test(sec.t||"")?' <button type="button" class="add" data-brrqty="'+kind+'.'+i+'">+ quantité (bouteilles)</button>':"")+'</td></tr>'});
     if(ed)h+='<tr class="noprint"><td colspan="'+NC+'"><button type="button" class="add" data-brrsec="'+kind+'">+ Ajouter une rubrique</button></td></tr>';
     return h+'<tr class="st"><td>Total '+(kind==="dep"?"dépenses":"recettes")+'</td>'+E.repeat(NC-2)+'<td>'+fmtM(T)+' DH</td></tr><tr class="gap"><td colspan="'+NC+'"></td></tr>'};
@@ -4837,6 +4837,16 @@ document.addEventListener("change",e=>{const t=e.target;if(!t.matches||!t.matche
   if(!confirm("Remettre la fiche telle qu'elle était le "+new Date(x.at).toLocaleString("fr-FR")+" ?\n(La version actuelle reste dans les versions précédentes après enregistrement.)")){t.value="";return}
   S.brD.recap=JSON.parse(JSON.stringify(x.recap));brDirty();render();toast("Version remise : vérifiez puis 💾 Enregistrer")});
 (function(){const st=document.createElement("style");st.textContent='.hsel{padding:7px 10px;border:1px solid var(--line);border-radius:10px;background:var(--card,#fff);font:inherit;font-size:13px}';document.head.appendChild(st)})();
+
+/* ===== v109 : déplacer les lignes et les rubriques du bilan (↑ ↓) ===== */
+function brMv(ed,path){return ed?'<span class="mv noprint"><button type="button" data-brmv="'+path+'|-1" title="Monter">↑</button><button type="button" data-brmv="'+path+'|1" title="Descendre">↓</button></span>':""}
+document.addEventListener("click",e=>{const b=e.target.closest("[data-brmv]");if(!b||!S.brD)return;const [path,dir]=b.dataset.brmv.split("|");const d=Number(dir);const P=path.split(".");const rc=brRecap(S.brD);const A=rc[P[0]];if(!A)return;
+  if(P.length===2){const i=Number(P[1]),j=i+d;if(j<0||j>=A.length)return;[A[i],A[j]]=[A[j],A[i]]}
+  else{const si=Number(P[1]),li=Number(P[3]);const L=A[si].lines;const lj=li+d;
+    if(lj>=0&&lj<L.length){[L[li],L[lj]]=[L[lj],L[li]]}
+    else{const sj=si+d;if(sj<0||sj>=A.length)return;const [x]=L.splice(li,1);if(d<0)A[sj].lines.push(x);else A[sj].lines.unshift(x);toast("Ligne déplacée dans « "+(A[sj].t||"")+" »")}}
+  brDirty();render()});
+(function(){const st=document.createElement("style");st.textContent='.bdoc .mv{display:inline-flex;gap:1px;margin-left:4px;vertical-align:middle}.bdoc .mv button{border:0;background:none;cursor:pointer;color:#b0a68a;font-size:12px;padding:0 3px;line-height:1}.bdoc .mv button:hover{color:#1d1d1f;background:#f1ece0;border-radius:3px}';document.head.appendChild(st)})();
 
 /* ===== v55 : devis au même modèle, sans mentions entre crochets ===== */
 async function factCreate(kind,a){const id=newId(kind==="devis"?"dev":"fac");const f=factNew(a,kind);if(!(await write("factures/"+id,f)))return;S.factures=S.factures||{};S.factures[id]=f;
