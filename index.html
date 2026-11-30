@@ -4237,7 +4237,7 @@ const _saveClient90=saveClient;saveClient=async function(btn,silent){const A=S.d
   try{if(key&&A){const pr=prospectsOf(key).find(pp=>typesOf(pp).includes("stages"));await stSync(pr?"p:"+pr._id:"c:"+key,d.nom,"",d.tel,A,pr?pr.dateEvent:"")}}catch(_){}return key};
 
 /* ===== v91 : repère de version visible (bas du menu) ===== */
-const PEGASE_VERSION="30 nov. · consommations du 29 remises";
+const PEGASE_VERSION="30 nov. · comptage de la caisse";
 const _renderTabs91=renderTabs;renderTabs=function(){_renderTabs91.apply(this,arguments);const t=$("#tabs");if(t&&!t.querySelector(".pg-ver")){t.insertAdjacentHTML("beforeend",'<div class="pg-ver">Version : '+PEGASE_VERSION+'</div>')}};
 
 /* ===== v92 : livre de comptes — recettes et dépenses du mois, comme un livre de comptable ===== */
@@ -4774,7 +4774,7 @@ function rcDocHtml(D,mode){const ed=mode==="edit"&&canAgenda();const rc=brRecap(
   const part=(kind)=>{const T=kind==="dep"?m.dep:m.rec;let h='<tr class="band'+(kind==="rec"?" r":"")+'"><td colspan="'+NC+'">'+(kind==="dep"?"Dépenses":"Recettes")+'</td></tr>';
     (rc[kind]||[]).forEach((sec,i)=>{h+='<tr class="g"><td>'+F(kind+"."+i+".t",sec.t,{c:"tt",ph:"Rubrique"})+'</td>'+E.repeat(NC-2)+'<td>'+fmtM(brSecTot(sec,c))+X('data-brrsecdel="'+kind+'.'+i+'"')+'</td></tr>';
       (sec.lines||[]).forEach((l,j)=>{const P=kind+"."+i+".lines."+j+".";const neg=String(l.nego??"").trim()!=="";
-        if(l.auto==="resa"){const auto=c.resaTot;h+='<tr class="l"><td>'+F(P+"lib",l.lib,{ph:"Caisse"})+(ed?'<div class="m noprint">Écrivez le montant de la caisse. Vide = calculé avec les réservations ('+fmtM(auto)+' DH).</div>':"")+'</td><td></td><td></td>'+(showNeg?E:"")+'<td><b>'+(ed?'<input id="brr_'+(P+"nego").replace(/\./g,"_")+'" data-brr="'+P+'nego" type="number" min="0" inputmode="decimal" class="n caisse" value="'+esc(l.nego??"")+'" placeholder="'+fmtM(auto)+'">':fmtM(brLTot(l,c)))+'</b></td></tr>';return}
+        if(l.auto==="resa"){const auto=c.resaTot;h+='<tr class="l"><td>'+F(P+"lib",l.lib,{ph:"Caisse"})+(ed?'<div class="m noprint">Écrivez le montant de la caisse. Vide = calculé avec les réservations ('+fmtM(auto)+' DH).</div>':"")+'</td><td></td><td></td>'+(showNeg?E:"")+'<td><b>'+(ed?'<input id="brr_'+(P+"nego").replace(/\./g,"_")+'" data-brr="'+P+'nego" type="number" min="0" inputmode="decimal" class="n caisse" value="'+esc(l.nego??"")+'" placeholder="'+fmtM(auto)+'">':fmtM(brLTot(l,c)))+'</b></td></tr>'+brCaisseRow(D,c,ed,NC);return}
         if(l.kind==="qty"){if(!ed&&!num(l.qte)&&!String(l.detail||"").trim())return;h+='<tr class="l q"><td>'+F(P+"lib",l.lib,{ph:"Ex. Bouteilles de vin"})+(ed?'<input class="dt" data-brr="'+P+'detail" id="brr_'+(P+"detail").replace(/\./g,"_")+'" value="'+esc(l.detail||"")+'" placeholder="Lesquelles ? (ex. 4 rosé, 3 rouge)">':(l.detail?'<div class="m">'+esc(l.detail)+'</div>':""))+'</td><td><b>'+(ed?F(P+"qte",l.qte,{n:1,ph:"0"}):(num(l.qte)||0))+'</b></td><td class="m">quantité</td>'+(showNeg?E:"")+'<td>'+X('data-brrdel="'+P.slice(0,-1)+'"')+'</td></tr>';return}
         if(l.kind==="mt"){h+='<tr class="l"><td>'+F(P+"lib",l.lib,{ph:"Total"})+'</td><td></td><td></td>'+(showNeg?'<td>'+NB(P+"nego",l.nego)+'</td>':"")+'<td><b>'+(ed?F(P+"pu",l.pu,{n:1,ph:"montant"}):fmtM(brLTot(l,c)))+'</b>'+X('data-brrdel="'+P.slice(0,-1)+'"')+'</td></tr>';return}
         if(!ed&&!String(l.lib||"").trim()&&!brLTot(l,c))return;const autoQ=l.auto?c.pers:(String(l.pu??"").trim()!==""?1:"");
@@ -4816,6 +4816,19 @@ async function dataPatch106(){if(S._p106||!S.loaded||!canAgenda())return;S._p106
   const ev={...cur,recap:rc,p106:true,updatedAt:new Date().toISOString()};
   if(await write("agenda/"+id,ev)){S.agenda[id]=ev;if(S.brD&&S.brD.ds===ds&&!S.brD.dirty)S.brD=null;toast("Brunch du 29 nov. : consommations remises (1 450 DH)");if(!S.dirty)render()}}
 const _onData106=onData;onData=function(){if(S.loaded&&!S._p106)setTimeout(dataPatch106,2600);return _onData106.apply(this,arguments)};
+
+/* ===== v107 : comptage de la caisse (billets et pièces) -> total de la caisse ===== */
+const CAISSE_V=[200,100,50,20,10,5,2,1];
+function brCaisse(D){const rc=brRecap(D);const k=rc.caisse||{};const t=CAISSE_V.reduce((a,v)=>a+num(k[v])*v,0);return {k,brut:t,fond:num(k.fond),net:t?Math.max(0,t-num(k.fond)):0}}
+const _brCtx107=brCtx;brCtx=function(D){const c=_brCtx107(D);try{c.caisse=brCaisse(D)}catch(_){c.caisse={net:0,brut:0,fond:0,k:{}}}return c};
+const _brLTot107=brLTot;brLTot=function(l,c){if(l.auto==="resa"&&c&&c.caisse&&c.caisse.net>0)return c.caisse.net;return _brLTot107(l,c)};
+function brCaisseRow(D,c,ed,NC){const K=c.caisse||brCaisse(D);const k=K.k;
+  if(!ed){if(!K.brut)return "";return '<tr class="l cz"><td colspan="'+NC+'"><span class="m">Comptage : '+CAISSE_V.filter(v=>num(k[v])).map(v=>num(k[v])+' × '+v).join(" · ")+(K.fond?' − fond de caisse '+fmtM(K.fond):"")+' = <b>'+fmtM(K.net)+' DH</b></span></td></tr>'}
+  const I=v=>'<label><span>'+(v>=20?v:v+" DH")+' ×</span><input type="number" min="0" inputmode="numeric" data-brr="caisse.'+v+'" id="brr_caisse_'+v+'" value="'+esc(k[v]??"")+'" placeholder="0"></label>';
+  return '<tr class="l cz noprint"><td colspan="'+NC+'"><div class="czg"><b>Comptage de la caisse</b><div class="czr"><span class="m">Billets</span>'+[200,100,50,20].map(I).join("")+'</div><div class="czr"><span class="m">Pièces</span>'+[10,5,2,1].map(I).join("")+'<label><span>Fond de caisse −</span><input type="number" min="0" inputmode="numeric" data-brr="caisse.fond" id="brr_caisse_fond" value="'+esc(k.fond??"")+'" placeholder="0" title="Monnaie déjà dans la caisse au départ (à retirer)"></label></div><div class="czt">'+(K.brut?'Total compté <b>'+fmtM(K.brut)+' DH</b>'+(K.fond?' − fond '+fmtM(K.fond)+' = <b>'+fmtM(K.net)+' DH</b>':"")+' → montant de la caisse':'<span class="m">Remplissez le nombre de billets et de pièces : le total se met tout seul.</span>')+'</div></div></td></tr>'}
+/* brRSet sur « caisse.200 » : créer l'objet s'il n'existe pas */
+const _brRSet107=brRSet;brRSet=function(path,val){if(/^caisse\./.test(path)&&S.brD){const rc=brRecap(S.brD);rc.caisse=rc.caisse||{}}return _brRSet107(path,val)};
+(function(){const st=document.createElement("style");st.textContent='.bdoc tr.cz td{background:#fbfaf3;padding:6px 8px 8px 20px}.bdoc .czg{display:grid;gap:5px;font-size:12px}.bdoc .czr{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center}.bdoc .czr .m{width:46px}.bdoc .czr label{display:flex;align-items:center;gap:3px;white-space:nowrap}.bdoc .czr input{width:54px;text-align:right;background:#fff;border:1px solid #d9d4c7;padding:2px 4px}.bdoc .czt{font-size:12.5px}';document.head.appendChild(st)})();
 
 /* ===== v55 : devis au même modèle, sans mentions entre crochets ===== */
 async function factCreate(kind,a){const id=newId(kind==="devis"?"dev":"fac");const f=factNew(a,kind);if(!(await write("factures/"+id,f)))return;S.factures=S.factures||{};S.factures[id]=f;
