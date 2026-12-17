@@ -2521,7 +2521,7 @@ document.addEventListener("click",async e=>{if(e.target.id==="rgSave"){const d=r
 function monPctBox(){const m=(S.priv||{})._moi||{};return '<fieldset class="fs moi"><legend>🔒 Mon pourcentage</legend><p class="muted" style="margin:0;font-size:13px">Case réservée à vous : Catherine ne la voit pas. On décidera ensemble de ce qu\'elle calcule.</p><div class="grid"><label class="f">Pourcentage (%)<input type="number" min="0" max="100" step="0.5" inputmode="decimal" id="moiPct" value="'+esc(m.pct??"")+'" placeholder="Ex. 10"></label><label class="f">Sur quoi ?<input id="moiSur" value="'+esc(m.sur||"")+'" placeholder="À définir ensemble"></label></div></fieldset>'}
 let moiT=null;document.addEventListener("input",e=>{if(e.target.id!=="moiPct"&&e.target.id!=="moiSur")return;clearTimeout(moiT);moiT=setTimeout(async()=>{const doc={pct:($("#moiPct")||{}).value||"",sur:(($("#moiSur")||{}).value||"").trim(),updatedAt:new Date().toISOString()};S.priv=S.priv||{};S.priv._moi=doc;if(await write("prive/_moi",doc))toast("Enregistré")},800)});
 /* ---------- fichiers : PDF, Excel, import ---------- */
-const LIBS={pdfjs:"https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js",jspdf:"https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js",xlsx:"https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"};
+const LIBS={pdfjs:"https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js",jspdf:"https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js",xlsx:"https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js",html2canvas:"https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"};
 function loadLib(k){if(loadLib[k])return loadLib[k];loadLib[k]=new Promise((res,rej)=>{const s=document.createElement("script");s.src=LIBS[k];s.onload=()=>res();s.onerror=()=>{loadLib[k]=null;rej(new Error("load"))};document.head.appendChild(s)});return loadLib[k]}
 async function saveFile(name,blob){let dl=S.downloads;if(!dl){try{dl=await claude.use("downloads")}catch(_){dl=null}S.downloads=dl}if(!dl){toast("Le téléchargement n'est pas disponible sur cet appareil");return}
   try{await dl.save({filename:name,data:blob})}catch(e){if(e&&(e.code==="declined"))return;toast("Le fichier n'a pas pu être enregistré")}}
@@ -4237,7 +4237,7 @@ const _saveClient90=saveClient;saveClient=async function(btn,silent){const A=S.d
   try{if(key&&A){const pr=prospectsOf(key).find(pp=>typesOf(pp).includes("stages"));await stSync(pr?"p:"+pr._id:"c:"+key,d.nom,"",d.tel,A,pr?pr.dateEvent:"")}}catch(_){}return key};
 
 /* ===== v91 : repère de version visible (bas du menu) ===== */
-const PEGASE_VERSION="2 déc. · vacances scolaires + privatisation sur plusieurs jours";
+const PEGASE_VERSION="17 déc. · fiches brunch en PDF";
 const _renderTabs91=renderTabs;renderTabs=function(){_renderTabs91.apply(this,arguments);const t=$("#tabs");if(t&&!t.querySelector(".pg-ver")){t.insertAdjacentHTML("beforeend",'<div class="pg-ver">Version : '+PEGASE_VERSION+'</div>')}};
 
 /* ===== v92 : livre de comptes — recettes et dépenses du mois, comme un livre de comptable ===== */
@@ -4856,6 +4856,27 @@ const _viewCal110=viewCalendrier;viewCalendrier=function(){let h=_viewCal110.app
   if(/class="cal-day[^"]* vac/.test(h)&&!/vac-leg/.test(h)){const i=h.indexOf('<div class="cal-grid');const leg='<div class="vac-leg"><i></i> Vacances scolaires (France) · <i class="p"></i> une ou deux zones seulement · passez le doigt ou la souris sur un jour pour voir lesquelles</div>';h=i>=0?h.slice(0,i)+leg+h.slice(i):h+leg}
   return h};
 (function(){const st=document.createElement("style");st.textContent='.cal-day.vac{background:repeating-linear-gradient(135deg,#eceef1 0 6px,#f4f5f7 6px 12px)}.cal-day.vac3{background:#e3e5e9}.cal-day.vac.out{opacity:.7}.vac-leg{font-size:12.5px;color:var(--muted);margin:4px 0 8px;display:flex;align-items:center;gap:6px;flex-wrap:wrap}.vac-leg i{display:inline-block;width:16px;height:12px;border-radius:3px;background:#e3e5e9;border:1px solid #d3d6db}.vac-leg i.p{background:repeating-linear-gradient(135deg,#eceef1 0 4px,#f4f5f7 4px 8px)}';document.head.appendChild(st)})();
+
+/* ===== v111 : fiches du brunch en PDF (télécharger ou envoyer) ===== */
+async function brPdf(kind,share){const D=S.brD;if(!D)return;const T={bilan:()=>rcDocHtml(D,"print"),clients:()=>rcClientsDoc(D,"print"),achats:()=>'<div style="max-width:380px;margin:0 auto">'+rcTicketHtml(D,"print")+'</div>'};
+  const parts=kind==="tout"?["bilan","clients","achats"]:[T[kind]?kind:"bilan"];const NOM={bilan:"Bilan",clients:"Clients",achats:"Ticket d'achats",tout:"Fiches"};
+  toast("Préparation du PDF…");
+  try{await loadLib("jspdf");await loadLib("html2canvas")}catch(_){toast("Impossible de préparer le PDF, vérifiez votre connexion");return}
+  const {jsPDF}=window.jspdf;const doc=new jsPDF({unit:"mm",format:"a4"});let first=true;
+  const box=document.createElement("div");box.style.cssText="position:fixed;left:-10000px;top:0;width:780px;background:#fff;padding:0";document.body.appendChild(box);
+  try{for(const k of parts){box.innerHTML='<div class="pdfwrap" style="padding:8px">'+T[k]()+'</div>';box.querySelectorAll(".noprint").forEach(x=>x.remove());
+      const cv=await window.html2canvas(box.firstChild,{scale:2,backgroundColor:"#ffffff",useCORS:true,logging:false});
+      const W0=190,pageH=277;const hmm=cv.height/(cv.width/W0);if(hmm<=pageH*1.45){const sc=Math.min(1,pageH/hmm);const w=W0*sc;if(!first)doc.addPage();first=false;doc.addImage(cv.toDataURL("image/jpeg",0.92),"JPEG",10+(W0-w)/2,10,w,hmm*sc);continue}
+      const W=W0,pxPerMm=cv.width/W,slice=Math.floor(pageH*pxPerMm);
+      for(let y=0;y<cv.height;y+=slice){const h=Math.min(slice,cv.height-y);const c2=document.createElement("canvas");c2.width=cv.width;c2.height=h;c2.getContext("2d").drawImage(cv,0,y,cv.width,h,0,0,cv.width,h);
+        if(!first)doc.addPage();first=false;doc.addImage(c2.toDataURL("image/jpeg",0.92),"JPEG",10,10,W,h/pxPerMm)}}}
+  catch(e){box.remove();toast("Le PDF n'a pas pu être créé");return}
+  box.remove();const name="Brunch "+dmy(D.ds).replace(/\//g,"-")+" - "+NOM[kind]+".pdf";const blob=doc.output("blob");
+  if(share&&navigator.canShare){try{const f=new File([blob],name,{type:"application/pdf"});if(navigator.canShare({files:[f]})){await navigator.share({files:[f],title:name});return}}catch(e){if(e&&e.name==="AbortError")return}}
+  await saveFile(name,blob)}
+const _brRecapHtml111=brRecapHtml;brRecapHtml=function(D,ed){const canSh=!!(navigator.share&&navigator.canShare);
+  return _brRecapHtml111(D,ed).replace(/(<button type="button" class="btn" data-brpr="(\w+)">[^<]*<\/button>)/,(m,b,k)=>b+'<button type="button" class="btn" data-brpdf="'+k+'">⬇️ PDF</button>'+(canSh?'<button type="button" class="btn" data-brshare="'+k+'">📤 Envoyer</button>':""))};
+document.addEventListener("click",e=>{const a=e.target.closest("[data-brpdf]");if(a){brPdf(a.dataset.brpdf,false);return}const b=e.target.closest("[data-brshare]");if(b)brPdf(b.dataset.brshare,true)});
 
 /* ===== v55 : devis au même modèle, sans mentions entre crochets ===== */
 async function factCreate(kind,a){const id=newId(kind==="devis"?"dev":"fac");const f=factNew(a,kind);if(!(await write("factures/"+id,f)))return;S.factures=S.factures||{};S.factures[id]=f;
